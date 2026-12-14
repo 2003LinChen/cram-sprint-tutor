@@ -1,0 +1,7 @@
+interface:
+  display_name: "教材刷题外挂"
+  short_description: "教材+课件双源建库，逐题定位页码"
+  default_prompt: "使用 $cram-sprint-tutor 帮我完成……"
+
+policy:
+  allow_implicit_invocation: true

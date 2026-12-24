@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教材刷题外挂 · cram-sprint-tutor</title>
+<meta name="description" content="把老师指定的教材和课件做成可逐页核查的本地知识库，再据此讲题、定位页码、逐字核验引文。">
+<meta property="og:title" content="教材刷题外挂 · cram-sprint-tutor">
+<meta property="og:description" content="让 AI 只能翻着你的教材和课件说话。">
+<meta property="og:type" content="website">
+<script>document.documentElement.className += ' js';</script>
+<style>
+:root{
+  --paper:#f6f2e9;
+  --paper-2:#efe9dc;
+  --card:#fffdf8;
+  --ink:#1b2430;
+  --ink-soft:#3c4757;
+  --muted:#6b7480;
+  --line:#dcd3c2;
+  --line-soft:#e9e2d3;
+  --accent:#a93226;
+  --accent-soft:#f5e3df;
+  --teal:#1f5f5b;
+  --teal-soft:#dcecea;
+  --amber:#9a6414;
+  --amber-soft:#f7ecd4;
+  --night:#141c26;
+  --night-2:#1d2836;
+  --night-line:#2c3a4d;
+  --night-ink:#e8edf3;
+  --night-muted:#94a3b5;
+  --radius:14px;
+  --maxw:1120px;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",SimSun,Georgia,serif;
+  --sans:"Inter","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"SFMono-Regular",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(169,50,38,.07), transparent 65%),
+    radial-gradient(700px 420px at -10% 30%, rgba(31,95,91,.06), transparent 60%);
+  z-index:0;
+}
+a{color:var(--teal);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px;position:relative;z-index:1}
+code,kbd,pre{font-family:var(--mono)}
+
+/* ---------- top bar ---------- */
+header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(246,242,233,.88);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.nav{display:flex;align-items:center;justify-content:space-between;height:62px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:700;letter-spacing:.01em}
+.brand:hover{text-decoration:none}
+.brand-mark{
+  width:30px;height:30px;border-radius:8px;flex:none;
+  background:var(--ink);color:#f6f2e9;
+  display:grid;place-items:center;
+  font-family:var(--serif);font-size:17px;font-weight:700;
+  box-shadow:2px 2px 0 var(--accent);
+}
+.brand small{display:block;font-weight:400;font-size:11px;color:var(--muted);letter-spacing:.08em;line-height:1.2}
+.nav-links{display:flex;align-items:center;gap:24px;font-size:14px}
+.nav-links a{color:var(--ink-soft)}
+.nav-links a:hover{color:var(--accent);text-decoration:none}
+.nav-cta{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--ink);color:#fff!important;
+  padding:8px 14px;border-radius:9px;font-size:13.5px;font-weight:600;
+  transition:transform .15s ease, background .15s ease;
+}
+.nav-cta:hover{background:var(--accent);text-decoration:none;transform:translateY(-1px)}
+
+/* ---------- hero ---------- */
+.hero{padding:76px 0 64px;border-bottom:1px solid var(--line)}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:56px;align-items:center}
+.hero-grid>*,.start-grid>*,.tree-grid>*{min-width:0}
+.term,.codebox,.table-wrap,.tree{max-width:100%}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--accent);font-weight:700;margin-bottom:18px;
+}
+.eyebrow::before{content:"";width:26px;height:2px;background:var(--accent)}
+h1{
+  font-family:var(--serif);
+  font-size:clamp(34px,4.4vw,54px);
+  line-height:1.22;
+  letter-spacing:-.01em;
+  margin:0 0 20px;
+  font-weight:700;
+}
+h1 em{font-style:normal;color:var(--accent);position:relative;white-space:nowrap}
+h1 em::after{
+  content:"";position:absolute;left:0;right:0;bottom:4px;height:8px;
+  background:rgba(169,50,38,.14);z-index:-1;border-radius:2px;
+}
+.lede{font-size:17.5px;color:var(--ink-soft);max-width:56ch;margin:0 0 28px}
+.lede strong{color:var(--ink)}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:26px}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:11px 20px;border-radius:10px;font-weight:600;font-size:15px;
+  border:1px solid transparent;transition:all .16s ease;
+}
+.btn-primary{background:var(--ink);color:#fff}
+.btn-primary:hover{background:var(--accent);text-decoration:none;transform:translateY(-1px)}
+.btn-ghost{border-color:var(--line);background:var(--card);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--ink);text-decoration:none;transform:translateY(-1px)}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{
+  font-size:12.5px;color:var(--ink-soft);background:var(--paper-2);
+  border:1px solid var(--line);border-radius:999px;padding:4px 12px;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--teal);display:inline-block}
+.dot.red{background:var(--accent)}
+
+/* terminal card */
+.term{
+  background:var(--night);
+  border-radius:16px;
+  box-shadow:0 24px 50px -22px rgba(20,28,38,.55), 0 2px 0 rgba(255,255,255,.04) inset;
+  overflow:hidden;
+  border:1px solid #243244;
+  transform:rotate(.4deg);
+}
+.term-head{
+  display:flex;align-items:center;gap:8px;
+  padding:12px 16px;border-bottom:1px solid var(--night-line);
+  background:var(--night-2);
+}
+.term-head i{width:10px;height:10px;border-radius:50%;display:block}
+.term-head i:nth-child(1){background:#d9604f}
+.term-head i:nth-child(2){background:#d9a441}
+.term-head i:nth-child(3){background:#4d9b7a}
+.term-title{margin-left:8px;font-family:var(--mono);font-size:12px;color:var(--night-muted)}
+.term-body{padding:18px 18px 20px;font-family:var(--mono);font-size:12.4px;line-height:1.8;color:var(--night-ink);overflow-x:auto}
+.term-body .line{white-space:pre;min-width:max-content}
+.term-body .cmd{color:#8fb7e8}
+.term-body .cmd::before{content:"$ ";color:#5c7a9c}
+.term-body .cont{color:#8fb7e8}
+.term-body .out{color:#b8c4d4}
+.term-body .pass{color:#6fd39d;font-weight:700}
+.term-body .fail{color:#ff8a7a;font-weight:700}
+.term-body .warn{color:#e8bb6a;font-weight:700}
+.term-body .dim{color:#71839a}
+.term-note{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 18px;border-top:1px solid var(--night-line);
+  font-size:12px;color:var(--night-muted);background:rgba(0,0,0,.16);
+}
+.term-note b{color:#e8edf3;font-weight:600}
+
+/* ---------- section basics ---------- */
+section{padding:76px 0;border-bottom:1px solid var(--line)}
+.sec-head{margin-bottom:40px;max-width:760px}
+.kicker{
+  font-family:var(--mono);font-size:12px;letter-spacing:.14em;
+  color:var(--accent);text-transform:uppercase;display:block;margin-bottom:10px;
+}
+h2{
+  font-family:var(--serif);font-size:clamp(26px,3vw,36px);line-height:1.3;
+  margin:0 0 12px;font-weight:700;letter-spacing:-.01em;
+}
+.sec-head p{margin:0;color:var(--muted);font-size:16px;max-width:62ch}
+
+/* problem cards */
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:24px;box-shadow:0 1px 0 rgba(27,36,48,.03);
+}
+.problem h3{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.problem .tag{
+  font-family:var(--mono);font-size:11px;color:var(--accent);
+  background:var(--accent-soft);padding:2px 8px;border-radius:5px;font-weight:600;
+}
+.problem p{margin:0;color:var(--ink-soft);font-size:14.5px}
+.fix{
+  margin-top:18px;padding-top:16px;border-top:1px dashed var(--line);
+  font-size:14px;color:var(--ink);
+}
+.fix b{color:var(--teal)}
+
+/* flow */
+.flow{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:0;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+}
+.step{padding:24px 20px;border-right:1px solid var(--line);position:relative}
+.step:last-child{border-right:0;background:linear-gradient(180deg,rgba(169,50,38,.05),transparent)}
+.step-num{
+  font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:700;
+  display:inline-block;margin-bottom:10px;
+}
+.step h4{font-size:15.5px;margin:0 0 6px;font-weight:700}
+.step p{margin:0;font-size:13.5px;color:var(--ink-soft);line-height:1.65}
+.step code{font-size:12px;background:var(--paper-2);padding:1px 5px;border-radius:4px}
+
+/* mechanism */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.mech{display:flex;gap:16px;align-items:flex-start}
+.mech-num{
+  flex:none;width:36px;height:36px;border-radius:9px;
+  background:var(--paper-2);border:1px solid var(--line);
+  display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:16px;color:var(--accent);
+}
+.mech h3{margin:2px 0 6px;font-size:16.5px}
+.mech p{margin:0;font-size:14px;color:var(--ink-soft)}
+
+/* stats */
+.stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+}
+.stat{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px 20px;position:relative;overflow:hidden;
+}
+.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line)}
+.stat.pass::before{background:#2f8a63}
+.stat.fail::before{background:var(--accent)}
+.stat.warn::before{background:#c08a2e}
+.stat-label{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.stat-value{font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:-.02em}
+.stat.pass .stat-value{color:#23704f}
+.stat.fail .stat-value{color:var(--accent)}
+.stat.warn .stat-value{color:var(--amber)}
+.stat-note{font-size:12.5px;color:var(--ink-soft);margin-top:8px;line-height:1.55}
+
+/* code + steps */
+.start-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:start}
+.codebox{
+  background:var(--night);border-radius:var(--radius);overflow:hidden;
+  border:1px solid #243244;box-shadow:0 16px 36px -22px rgba(20,28,38,.45);
+}
+.codebox-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 16px;background:var(--night-2);border-bottom:1px solid var(--night-line);
+  font-family:var(--mono);font-size:11.5px;color:var(--night-muted);letter-spacing:.05em;
+}
+.codebox pre{
+  margin:0;padding:18px 18px 20px;overflow-x:auto;
+  font-size:12.8px;line-height:1.8;color:#dfe7f0;
+}
+.codebox .c{color:#6f8298}
+.codebox .k{color:#8fb7e8}
+.codebox .s{color:#a8d5b5}
+.codebox .p{color:#e8bb6a}
+.checklist{list-style:none;padding:0;margin:0 0 22px}
+.checklist li{
+  display:flex;gap:12px;align-items:flex-start;padding:11px 0;
+  border-bottom:1px solid var(--line-soft);font-size:14.5px;color:var(--ink-soft);
+}
+.checklist li:last-child{border-bottom:0}
+.checklist .chk{
+  flex:none;width:20px;height:20px;border-radius:50%;margin-top:2px;
+  background:var(--teal-soft);color:var(--teal);display:grid;place-items:center;
+  font-size:11px;font-weight:700;
+}
+.checklist b{color:var(--ink)}
+.note{
+  background:var(--amber-soft);border:1px solid #e8d4a8;border-radius:10px;
+  padding:12px 16px;font-size:13.5px;color:#6d4a11;
+}
+
+/* table */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+th{
+  text-align:left;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);font-weight:700;padding:14px 18px;
+  background:var(--paper-2);border-bottom:1px solid var(--line);
+}
+td{padding:13px 18px;border-bottom:1px solid var(--line-soft);vertical-align:top;color:var(--ink-soft)}
+tr:last-child td{border-bottom:0}
+td code{font-size:12.5px;background:var(--paper-2);padding:2px 6px;border-radius:5px;color:var(--ink);white-space:nowrap}
+td:first-child{color:var(--ink);font-weight:600;width:26%}
+
+/* tree */
+.tree-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+.tree{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px 24px;font-family:var(--mono);font-size:12px;line-height:1.95;color:var(--ink-soft);
+  overflow-x:auto;white-space:pre;
+}
+.tree b{color:var(--ink)}
+.tree .cm{color:var(--muted)}
+.limits{list-style:none;margin:0;padding:0}
+.limits li{
+  position:relative;padding:9px 0 9px 22px;font-size:14.5px;color:var(--ink-soft);
+  border-bottom:1px solid var(--line-soft);
+}
+.limits li::before{
+  content:"—";position:absolute;left:0;color:var(--accent);font-family:var(--mono);
+}
+.limits li:last-child{border-bottom:0}
+
+/* footer */
+footer{padding:44px 0 56px;color:var(--muted);font-size:13.5px}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:18px;align-items:center}
+.foot a{color:var(--ink-soft)}
+.foot-left{display:flex;align-items:center;gap:10px}
+
+/* reveal (only when JS is on) */
+.js .reveal{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease}
+.js .reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  html{scroll-behavior:auto}
+  .term{transform:none}
+}
+
+/* responsive */
+@media (max-width:960px){
+  .hero-grid{grid-template-columns:1fr;gap:36px}
+  .flow{grid-template-columns:1fr 1fr}
+  .step{border-bottom:1px solid var(--line)}
+  .step:nth-child(2n){border-right:0}
+  .stats{grid-template-columns:1fr 1fr}
+  .start-grid,.tree-grid{grid-template-columns:1fr}
+  .grid-3{grid-template-columns:1fr}
+  .grid-2{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  .nav-links a:not(.nav-cta){display:none}
+  .hero{padding:52px 0 44px}
+  section{padding:56px 0}
+  .flow{grid-template-columns:1fr}
+  .step{border-right:0}
+  .stats{grid-template-columns:1fr}
+  .term{transform:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top">
+      <span class="brand-mark">书</span>
+      <span>教材刷题外挂<small>CRAM-SPRINT-TUTOR</small></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#problem">解决什么</a>
+      <a href="#how">工作原理</a>
+      <a href="#start">快速开始</a>
+      <a href="#commands">命令速查</a>
+      <a class="nav-cta" href="https://github.com/yydmq123456/cram-sprint-tutor" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero" style="border-bottom:1px solid var(--line)">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">开源 Agent Skill · 本地离线 · 可逐页核查</span>
+      <h1>让 AI 只能<em>翻着你的教材</em>说话</h1>
+      <p class="lede">
+        把老师指定的<strong>教材</strong>和<strong>课件</strong>做成逐页可核查的本地知识库，再把作业、往年题逐题定位到某一页：<strong>先摘原文、过引文核验，再讲解</strong>。压住页码幻觉、原文幻觉和范围幻觉。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#start">快速开始 →</a>
+        <a class="btn btn-ghost" href="https://github.com/yydmq123456/cram-sprint-tutor" target="_blank" rel="noopener">查看源码仓库 ↗</a>
+      </div>
+      <div class="badges">
+        <span class="badge"><span class="dot"></span>Python 3.9+</span>
+        <span class="badge"><span class="dot"></span>MIT License</span>
+        <span class="badge"><span class="dot red"></span>纯本地检索 · 数据不上传</span>
+        <span class="badge"><span class="dot"></span>无向量库 · 零成本</span>
+      </div>
+    </div>
+
+    <div class="term" role="img" aria-label="引文核验终端示例">
+      <div class="term-head"><i></i><i></i><i></i><span class="term-title">verify_citation.py</span></div>
+      <div class="term-body">
+<div class="line cmd">verify_citation.py --page 29 \</div>
+<div class="line cont">  --quote "对最高频率为 fm 的带限信号，</div>
+<div class="line cont">  采样频率必须大于 2fm 才能无失真恢复"</div>
+<div class="line pass" style="margin-top:8px">PASS  印刷 P29 / PDF 32  相似度 1.00</div>
+<div class="line out">   → 可以引用</div>
+<div class="line" style="height:12px"></div>
+<div class="line cmd">verify_citation.py --page 29 \</div>
+<div class="line cont">  --quote "采样频率必须大于四倍最高频率</div>
+<div class="line cont">  才能完全无失真恢复信号"</div>
+<div class="line fail" style="margin-top:8px">FAIL  印刷 P29 / PDF 32  相似度 0.52</div>
+<div class="line warn">  页内缺口 52 字 → 不要引用这段</div>
+      </div>
+      <div class="term-note"><b>核验是硬门槛</b>，不是建议 —— 转述、拼接、跳字都会被拦下。</div>
+    </div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">01 / 它解决什么</span>
+      <h2>AI 复习的三个固定毛病，逐条堵</h2>
+      <p>核心不是“让模型更努力地回忆”，而是<b>先检索到，才允许开口</b>。教材定对错，课件定轻重，题目定怎么考。</p>
+    </div>
+    <div class="grid-3">
+      <article class="card problem reveal">
+        <h3><span class="tag">页码幻觉</span></h3>
+        <p>“教材第 212 页讲过”，翻过去却是习题答案。模型说得斩钉截铁，页码却经常离谱。</p>
+        <div class="fix"><b>做法：</b>建库时同时记录「书上页码 + PDF 页序」，回答必须两个都给，插页偏移不会带错引用。</div>
+      </article>
+      <article class="card problem reveal">
+        <h3><span class="tag">原文幻觉</span></h3>
+        <p>公式符号和书上不一样，还讲得头头是道；三句话拼成一句，看起来也像原文。</p>
+        <div class="fix"><b>做法：</b>引文必须逐字，脚本判 PASS / WEAK / FAIL；页面缺口检测专门拦转述、拼接和跳字。</div>
+      </article>
+      <article class="card problem reveal">
+        <h3><span class="tag">范围幻觉</span></h3>
+        <p>把“必考”挂嘴边，老师 PPT 里其实写着“了解即可”，复习优先级全靠猜。</p>
+        <div class="fix"><b>做法：</b>扫课件里的掌握 / 了解 / 必考 / 不考，范围只决定优先级，不当教材原文引用。</div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">02 / 工作原理</span>
+      <h2>从教材到答案，五步都有据可查</h2>
+      <p>一个来源一个子库（<code>教材/</code>、<code>课件/</code>），页码互不干扰、可以单独重建；课程层再合并概念卡、错题本与考前清单。检索是纯本地词面匹配，不调用 embedding、不上传数据。</p>
+    </div>
+
+    <div class="flow reveal">
+      <div class="step">
+        <span class="step-num">STEP 01</span>
+        <h4>输入材料</h4>
+        <p>教材 PDF / 整页照片、课件 PPT / PPTX / PDF，自动转成逐页文本。</p>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 02</span>
+        <h4>逐页建库</h4>
+        <p>输出 <code>pages.jsonl</code>，记录印刷页 ↔ PDF 页双轨映射与章节结构。</p>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 03</span>
+        <h4>跨源检索</h4>
+        <p><code>course_search.py</code> 一次搜教材与课件，命中直接标明来源与页码。</p>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 04</span>
+        <h4>逐字核验</h4>
+        <p><code>verify_citation.py</code> 判 PASS / WEAK / FAIL，FAIL 直接不许写进答案。</p>
+      </div>
+      <div class="step">
+        <span class="step-num">STEP 05</span>
+        <h4>讲解与清单</h4>
+        <p>五段式讲题 + 概念卡 + 错题本 + 按课件信号排序的考前清单。</p>
+      </div>
+    </div>
+
+    <div style="height:22px"></div>
+
+    <div class="grid-2">
+      <div class="card mech reveal">
+        <span class="mech-num">1</span>
+        <div>
+          <h3>页码双轨</h3>
+          <p>印刷页码从页脚自动识别（识别不到再用 PDF 标注 / 线性偏移），同时保留 PDF 页序。封面、前言、目录造成的十几页偏移，不会把引用带错。</p>
+        </div>
+      </div>
+      <div class="card mech reveal">
+        <span class="mech-num">2</span>
+        <div>
+          <h3>逐字核验 · 页内缺口</h3>
+          <p>归一化后做字符级比对，同时看覆盖率与页内缺口。三句话拼成一句，覆盖率可能仍是 1.00，但缺口会暴露它。FAIL 时全库回找最接近的一页。</p>
+        </div>
+      </div>
+      <div class="card mech reveal">
+        <span class="mech-num">3</span>
+        <div>
+          <h3>覆盖度四态</h3>
+          <p>✅ 教材明确　⚠️ 教材可推导　📌 课件补充　❌ 两边都没有。📌 和 ❌ 不许编造教材页码，查不到就老实标未覆盖。</p>
+        </div>
+      </div>
+      <div class="card mech reveal">
+        <span class="mech-num">4</span>
+        <div>
+          <h3>双源分工 · OCR 增量</h3>
+          <p>定义、定理、推导以教材为准；老师强调、考试范围、补充例题看课件，冲突时以教材为准并注明课件写法。扫描页按批补 OCR，重跑保留历史结果。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EVIDENCE -->
+<section>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">03 / 实测（合成数据，可复现）</span>
+      <h2>拦的不是“像不像”，是“原封不动在不在那一页”</h2>
+      <p>对同一本 37 页假教材做四组对抗测试，结果均由脚本判定。</p>
+    </div>
+    <div class="stats">
+      <div class="stat pass reveal">
+        <div class="stat-label">逐字引用 P29</div>
+        <div class="stat-value">PASS · 1.00</div>
+        <div class="stat-note">覆盖率与页内缺口均通过，可以引用。</div>
+      </div>
+      <div class="stat fail reveal">
+        <div class="stat-label">页码故意写成 P12</div>
+        <div class="stat-value">FAIL · 0.10</div>
+        <div class="stat-note">脚本直接提示正确页 P28（相似度 1.00）。</div>
+      </div>
+      <div class="stat fail reveal">
+        <div class="stat-label">编一句书上没有的话</div>
+        <div class="stat-value">FAIL · 0.52</div>
+        <div class="stat-note">相似度不足，禁止写进答案。</div>
+      </div>
+      <div class="stat warn reveal">
+        <div class="stat-label">三句拼接、跳过中间句</div>
+        <div class="stat-value">WEAK · 缺口 8 字</div>
+        <div class="stat-note">覆盖率仍是 1.00，但页内缺口暴露拼接。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUICK START -->
+<section id="start">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">04 / 快速开始</span>
+      <h2>三分钟跑通演示，纯合成数据</h2>
+      <p>需要 Python 3.9+ 与 <code>pip install -r requirements.txt</code>（PyMuPDF，可选 Pillow）。LibreOffice 与 Tesseract 为可选能力。</p>
+    </div>
+
+    <div class="start-grid">
+      <div class="codebox reveal">
+        <div class="codebox-head"><span>bash · 演示流程</span><span>cram-sprint-tutor</span></div>
+<pre><span class="c"># 1. 安装依赖</span>
+<span class="k">pip</span> install pymupdf
+
+<span class="c"># 2. 克隆并进入项目</span>
+<span class="k">git</span> clone https://github.com/yydmq123456/cram-sprint-tutor.git
+<span class="k">cd</span> cram-sprint-tutor/cram-sprint-tutor
+
+<span class="c"># 3. 生成假教材 + 假课件（37 页 / 13 页）</span>
+<span class="k">python3</span> examples/make_demo.py
+
+<span class="c"># 4. 分别建教材库、课件库</span>
+<span class="k">python3</span> scripts/build_kb.py \
+  --pdf /tmp/cram-demo/信号与系统_第三版.pdf \
+  --subject 演示课 --source-name 教材 --title 信号与系统
+
+<span class="k">python3</span> scripts/build_kb.py \
+  --pdf /tmp/cram-demo/信号与系统_课件.pdf \
+  --subject 演示课 --source-name 课件 --source-type slides
+
+<span class="c"># 5. 跨源检索 + 扫范围信号</span>
+<span class="k">python3</span> scripts/course_search.py --course ~/教材库/演示课 \
+  --query <span class="s">"采样定理 混叠"</span>
+<span class="k">python3</span> scripts/course_search.py --course ~/教材库/演示课 --hints
+</pre>
+      </div>
+
+      <div class="reveal">
+        <ul class="checklist">
+          <li><span class="chk">1</span><span><b>装进 Agent：</b>把 <code>cram-sprint-tutor/</code> 复制到 Claude Code 的 <code>~/.claude/skills/</code> 或豆包对应技能目录，入口说明在 <code>SKILL.md</code>。</span></li>
+          <li><span class="chk">2</span><span><b>建库先质检：</b>抽一页把文本和页面截图对一眼，确认“书上第 29 页”确实是这一页。页码错了，后面全错。</span></li>
+          <li><span class="chk">3</span><span><b>刷题走固定链路：</b>检索 → 读页 → 摘原文 → 核验 → 解答，每题固定「考点 / 原文 / 解题 / 答案 / 易错」五段。</span></li>
+          <li><span class="chk">4</span><span><b>考前扫范围：</b>用 <code>--hints</code> 抽取老师原话（掌握 / 必考 / 不考），再排三档优先级。</span></li>
+        </ul>
+        <div class="note">
+          <b>提示：</b>本项目只提供工具，不提供任何教材、课件或试题内容；请在自己合法拥有的材料上使用。扫描页与图片型 PPT 的 OCR 可能认错公式，关键公式以原图为准。
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMMANDS -->
+<section id="commands">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">05 / 命令速查</span>
+      <h2>六个脚本，覆盖建库到核验</h2>
+      <p>所有脚本只依赖 Python 标准库与 PyMuPDF，输出 Markdown 与 JSONL，方便人工复核与版本管理。</p>
+    </div>
+    <div class="table-wrap reveal">
+      <table>
+        <thead>
+          <tr><th>目的</th><th>命令</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>建教材库</td><td><code>build_kb.py --pdf 书.pdf --subject 课程 --source-name 教材</code></td></tr>
+          <tr><td>建课件库</td><td><code>build_kb.py --pdf 课件.pptx --subject 课程 --source-name 课件 --source-type slides</code></td></tr>
+          <tr><td>整页照片建库</td><td><code>build_kb.py --images 照片目录 --subject 课程 --source-name 教材</code></td></tr>
+          <tr><td>课程总览</td><td><code>course_status.py --course ~/教材库/课程 --write</code></td></tr>
+          <tr><td>跨源检索</td><td><code>course_search.py --course ~/教材库/课程 --query "词1 词2"</code></td></tr>
+          <tr><td>跨源读页</td><td><code>course_search.py --course ~/教材库/课程 --read 教材:29</code></td></tr>
+          <tr><td>扫范围信号</td><td><code>course_search.py --course ~/教材库/课程 --hints</code></td></tr>
+          <tr><td>单库检索</td><td><code>kb_search.py --kb ~/教材库/课程/教材 --query "采样定理"</code></td></tr>
+          <tr><td>渲染页图</td><td><code>page_image.py --kb ~/教材库/课程/教材 --page 29 --out p29.png</code></td></tr>
+          <tr><td>核验引文</td><td><code>verify_citation.py --kb 子库 --page 29 --quote "……"</code></td></tr>
+          <tr><td>批量核验</td><td><code>verify_citation.py --kb 子库 --batch cites.json</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- STRUCTURE & LIMITS -->
+<section>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">06 / 目录结构与边界</span>
+      <h2>轻量仓库，清晰边界</h2>
+      <p>没有构建步骤、没有服务端、没有数据库：克隆下来即可运行。</p>
+    </div>
+    <div class="tree-grid">
+      <div class="tree reveal">
+<b>cram-sprint-tutor/</b>
+├── SKILL.md              <span class="cm"># Agent 主流程、触发词与铁律</span>
+├── agents/               <span class="cm"># 豆包面板元数据</span>
+├── references/
+│   ├── sourcing.md       <span class="cm"># 取书/取课件、版次核对、版权红线</span>
+│   ├── kb-schema.md      <span class="cm"># 知识库文件格式</span>
+│   └── solving.md        <span class="cm"># 讲题协议、四态、冲突处理</span>
+├── scripts/
+│   ├── build_kb.py       <span class="cm"># PDF/PPTX/照片 → 逐页知识库</span>
+│   ├── kb_search.py      <span class="cm"># 单库检索/读页/统计</span>
+│   ├── course_search.py  <span class="cm"># 跨源检索/读页/范围信号</span>
+│   ├── course_status.py  <span class="cm"># 课程总览</span>
+│   ├── verify_citation.py<span class="cm"># 引文核验</span>
+│   └── page_image.py     <span class="cm"># 渲染页图</span>
+├── examples/make_demo.py <span class="cm"># 合成假教材 + 假课件</span>
+├── docs/                 <span class="cm"># 使用说明与本页</span>
+└── requirements.txt</div>
+      <div class="reveal">
+        <ul class="limits">
+          <li><b>版次敏感：</b>页码只对同一版次成立；版次不同会整体偏移，回答里会标注“建库版”。</li>
+          <li><b>OCR 有损：</b>扫描页、图片型 PPT 依赖 OCR，公式符号可能认错，关键公式以原图为准。</li>
+          <li><b>词面检索：</b>对“学生说法 vs 教材说法”敏感，需要换同义词；这是刻意的取舍，不是缺陷。</li>
+          <li><b>格式范围：</b>支持 PDF / PPTX / PPT / ODP / 整页图片，不支持 ePub、Word 正文。</li>
+          <li><b>版权红线：</b>不提供教材下载，不处理盗版资源；只处理你自己拥有的副本。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div class="foot-left">
+      <span class="brand-mark" style="width:26px;height:26px;font-size:14px">书</span>
+      <span>教材刷题外挂 · <a href="https://github.com/yydmq123456/cram-sprint-tutor" target="_blank" rel="noopener">yydmq123456/cram-sprint-tutor</a> · MIT License</span>
+    </div>
+    <div>
+      <a href="https://github.com/yydmq123456/cram-sprint-tutor/blob/main/cram-sprint-tutor/README.md" target="_blank" rel="noopener">README</a> ·
+      <a href="https://github.com/yydmq123456/cram-sprint-tutor/blob/main/cram-sprint-tutor/docs/usage-zh.md" target="_blank" rel="noopener">使用说明</a> ·
+      <a href="https://github.com/yydmq123456/cram-sprint-tutor/issues" target="_blank" rel="noopener">问题反馈</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var els = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)) {
+    els.forEach(function(el){ el.classList.add('in'); });
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+  els.forEach(function(el){ io.observe(el); });
+})();
+</script>
+</body>
+</html>
